@@ -320,7 +320,6 @@ NumericMatrix buildAstar(DataFrame foinew, DataFrame ldfnew, IntegerVector ncats
 						--cat;
 					}
 					return cat;
-					return 0;
 				});
 			}
 			break;
