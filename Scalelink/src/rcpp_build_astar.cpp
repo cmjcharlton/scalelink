@@ -44,6 +44,20 @@ LongLongMatrix operator + (LongLongMatrix lhs, const LongLongMatrix & rhs) {
 tbb::mutex m;
 bool dbg = false;
 
+struct StringVectorView {
+	std::shared_ptr<std::vector<std::string> > data;
+
+	StringVectorView(StringVector &vec) : data(std::make_shared<std::vector<std::string> >(vec.size())) {
+		std::copy(vec.cbegin(), vec.cend(), data->begin()); // Copy Rcpp::String elements to std::string
+	}
+
+	StringVectorView(const StringVectorView& vec) : data(vec.data) { }
+
+	const std::string& operator[] (std::size_t idx) const {
+		return data->operator[](idx);
+	}
+};
+
 struct Accumulate : public Worker
 {
 	// type of each column
@@ -54,10 +68,10 @@ struct Accumulate : public Worker
 	std::vector<RVector<int> > ldfcols_int;
 	std::vector<RVector<double> > foicols_num;
 	std::vector<RVector<double> > ldfcols_num;
-	std::vector<std::vector<bool> > foicols_lgl; // Note, we cannot use RVector<bool> here as this does not wrap LogicalVector
-	std::vector<std::vector<bool> > ldfcols_lgl;
-	std::vector<std::vector<std::string> > foicols_str;
-	std::vector<std::vector<std::string> > ldfcols_str;
+	std::vector<RVector<int> > foicols_lgl; // Note, LogicalVector contains Rboolean with underlying type int, not bool
+	std::vector<RVector<int> > ldfcols_lgl;
+	std::vector<StringVectorView > foicols_str;
+	std::vector<StringVectorView > ldfcols_str;
 
 	// comparison functions
 	std::vector<std::function<int(const int, const int)> > intfuncs;
@@ -110,29 +124,21 @@ struct Accumulate : public Worker
 			case 'L':
 				{
 					LogicalVector foivec = foi[x];
-					std::vector<bool> foitmp(nfoi);
-					std::copy(foivec.cbegin(), foivec.cend(), foitmp.begin()); // Copy LogicalVector elements to bool
-					foicols_lgl.emplace_back(foitmp);
+					foicols_lgl.emplace_back(RVector<int>(foivec));
 
 					LogicalVector ldfvec = ldf[x];
-					std::vector<bool> ldftmp(nldf);
-					std::copy(ldfvec.cbegin(), ldfvec.cend(), ldftmp.begin()); // Copy LogicalVector elements to bool
-					ldfcols_lgl.emplace_back(ldftmp);
+					ldfcols_lgl.emplace_back(RVector<int>(ldfvec));
 				}
 				break;
 			case 'S':
 				{
 					StringVector foivec = foi[x];
-					std::vector<std::string> foitmp(nfoi);
-					std::copy(foivec.cbegin(), foivec.cend(), foitmp.begin()); // Copy Rcpp::String elements to std::string
-					foicols_str.emplace_back(foitmp);
+					foicols_str.emplace_back(StringVectorView(foivec));
 				
 					StringVector ldfvec = ldf[x];
-					std::vector<std::string> ldftmp(nldf);
-					std::copy(ldfvec.cbegin(), ldfvec.cend(), ldftmp.begin()); // Copy Rcpp::String elements to std::string
-					ldfcols_str.emplace_back(ldftmp);
+					ldfcols_str.emplace_back(StringVectorView(ldfvec));
 				}
-			break;
+				break;
 			}
 		}
 
