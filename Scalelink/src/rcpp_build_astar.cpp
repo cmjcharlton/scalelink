@@ -331,14 +331,15 @@ NumericMatrix buildAstar(DataFrame foinew, DataFrame ldfnew, IntegerVector ncats
 			}
 			else {
 				strfuncs.emplace_back([cuts](const std::string &foi, const std::string &ldf)->int {
-					std::set<std::string> bigrams1;
-					std::set<std::string> bigrams2;
+					std::set<uint16_t> bigrams1;
+					std::set<uint16_t> bigrams2;
 					if (foi.length() != 0 && ldf.length() != 0) {
+						// Avoid creating a new std::string instance by combining the two characters into an integer
 						for (std::size_t i = 0; i < foi.length() - 1; ++i) {
-							bigrams1.insert(foi.substr(i, 2));
+							bigrams1.insert((foi[i] << 8) | foi[i + 1]);
 						}
 						for (std::size_t i = 0; i < ldf.length() - 1; ++i) {
-							bigrams2.insert(ldf.substr(i, 2));
+							bigrams2.insert((ldf[i] << 8) | ldf[i + 1]);
 						}
 						std::size_t common = 0;
 						for (const auto& val : bigrams2) {
