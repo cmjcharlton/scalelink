@@ -54,8 +54,9 @@ calcScores <- function(FOI, LDF, cutpoints=list(), missing.value=NA, min.paralle
     stop("Incorrect number of variable names specified in output.varnames")
   }
 
-  if (!all(class(FOI) == class(LDF))) {
-    stop("variable types in FOI and LDF do not match")
+  typematch <- sapply(FOI, typeof) == sapply(LDF, typeof)
+  if (!all(typematch)) {
+    stop(paste0("Types in FOI and LDF do not match in columns: ", paste(colnames(FOI)[!typematch], collapse=", ")))
   }
 
   CUTS <- list()
